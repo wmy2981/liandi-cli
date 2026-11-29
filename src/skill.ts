@@ -64,6 +64,9 @@ function assertSafeArg(value: string, label: string): string {
   if (/[\0\r\n]/u.test(trimmed)) {
     throw new LiandiError(`${label} contains invalid control characters`, 'INVALID_INPUT', 2);
   }
+  if (/["%&|<>^!]/u.test(trimmed)) {
+    throw new LiandiError(`${label} contains disallowed shell characters`, 'INVALID_INPUT', 2);
+  }
   return trimmed;
 }
 
@@ -77,10 +80,14 @@ function quoteForDisplay(value: string): string {
   return value === '' || /[\s'"\\$`]/u.test(value) ? JSON.stringify(value) : value;
 }
 
-function quoteWindowsArg(value: string): string {
-  return value === '' || /[\s"&|<>^()]/u.test(value)
-    ? `"${value.replaceAll('"', '\\"')}"`
-    : value;
+export function quoteWindowsArg(value: string): string {
+  if (/[\0\r\n"%!]/u.test(value)) {
+    throw new LiandiError('Argument contains disallowed shell characters', 'INVALID_INPUT', 2);
+  }
+  if (value === '' || /[\s&|<>^()]/u.test(value)) {
+    return `"${value.replace(/(\\+)$/u, '$1$1')}"`;
+  }
+  return value;
 }
 
 export function buildSkillCommand(options: SkillRunOptions): SkillCommandSpec {

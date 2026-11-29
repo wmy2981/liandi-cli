@@ -89,6 +89,7 @@ describe('human error localization', () => {
     'Invalid config entry. Use KEY=VALUE with a valid variable name',
     'Cannot write global configuration: EACCES',
     'Environment variable LIANDI_TOKEN already exists. Review with --dry-run, then rerun with --yes',
+    'Skill source contains disallowed shell characters',
     "unknown command 'bogus'",
     "unknown option '--nope'",
     "required option '--title <title>' not specified",

@@ -1,10 +1,15 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { setGlobalEnv } from '../src/config.js';
 import { run } from '../src/program.js';
 import type { IO } from '../src/runtime.js';
 import {
   DEFAULT_SKILL_SOURCE,
   SKILL_NAME,
   buildSkillCommand,
+  quoteWindowsArg,
   runSkillCommand,
   type SkillRunner,
 } from '../src/skill.js';
@@ -66,11 +71,18 @@ describe('buildSkillCommand', () => {
     ]);
   });
 
-  it('uses LIANDI_SKILL_SOURCE from env when --source is omitted and rejects control characters', () => {
+  it('uses LIANDI_SKILL_SOURCE from env when --source is omitted and rejects control or shell characters', () => {
     const spec = buildSkillCommand({ action: 'install', env: { LIANDI_SKILL_SOURCE: 'custom/repo' } });
     expect(spec.source).toBe('custom/repo');
     expect(() => buildSkillCommand({ action: 'install', source: 'bad\nrepo' })).toThrow('invalid control characters');
+    expect(() => buildSkillCommand({ action: 'install', source: 'foo"&calc.exe' })).toThrow('disallowed shell characters');
+    expect(() => buildSkillCommand({ action: 'find', query: '%COMSPEC%' })).toThrow('disallowed shell characters');
     expect(() => buildSkillCommand({ action: 'install', agents: ['  '] })).toThrow('cannot be empty');
+
+    expect(quoteWindowsArg('simple')).toBe('simple');
+    expect(quoteWindowsArg('C:\\path with space\\')).toBe('"C:\\path with space\\\\"');
+    expect(() => quoteWindowsArg('bad"arg')).toThrow('disallowed shell characters');
+    expect(() => quoteWindowsArg('%TEMP%')).toThrow('disallowed shell characters');
   });
 });
 
@@ -165,5 +177,29 @@ describe('CLI skill commands', () => {
     io.err = '';
     expect(await run(['skill', 'find', 'liandi', '-y', '-j'], { io, env: { LIANDI_LANG: 'en' } })).toBe(2);
     expect(JSON.parse(io.err).error.code).toBe('INVALID_INPUT');
+  });
+
+  it('does not leak .env secrets to npx skills while honoring LIANDI_SKILL_SOURCE', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'liandi-skill-env-'));
+    const env = { APPDATA: home, XDG_CONFIG_HOME: home, HOME: home, LIANDI_LANG: 'en' };
+    setGlobalEnv(
+      [
+        { key: 'LIANDI_TOKEN', value: 'super-secret-token' },
+        { key: 'LIANDI_SKILL_SOURCE', value: 'custom/liandi-skills' },
+      ],
+      { env, home },
+    );
+
+    let capturedEnv: NodeJS.ProcessEnv | undefined;
+    let capturedArgs: string[] | undefined;
+    const runner: SkillRunner = async spec => {
+      capturedEnv = spec.env;
+      capturedArgs = spec.args;
+      return { exitCode: 0, stdout: '{}', stderr: '' };
+    };
+    const io = testIO('y');
+    expect(await run(['skill', 'install', '-y', '-j'], { io, env, skillRunner: runner })).toBe(0);
+    expect(capturedArgs).toContain('custom/liandi-skills');
+    expect(capturedEnv?.LIANDI_TOKEN).toBeUndefined();
   });
 });

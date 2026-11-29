@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -244,7 +245,7 @@ function removeEnvKeyContent(raw: string, key: string): string {
 
 function writeFileAtomically(filePath: string, content: string): void {
   const dir = dirname(filePath);
-  const temporary = join(dir, `.env.${process.pid}.${Date.now()}.tmp`);
+  const temporary = join(dir, `.env.${process.pid}.${Date.now()}.${randomBytes(4).toString('hex')}.tmp`);
   try {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     writeFileSync(temporary, content, { encoding: 'utf8', mode: 0o600 });

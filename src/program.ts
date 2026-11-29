@@ -22,10 +22,20 @@ import { buildSkillCommand, runSkillCommand, type SkillAction, type SkillRunner 
 
 interface ProgramOptions {
   env?: NodeJS.ProcessEnv;
+  resolvedEnv?: NodeJS.ProcessEnv;
   io?: IO;
   version?: string;
   locale?: Locale;
   skillRunner?: SkillRunner;
+}
+
+function tryLoadConfigEnv(rawEnv: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  try {
+    return loadConfigEnv(rawEnv);
+  } catch (error) {
+    if (error instanceof LiandiError && error.code === 'CONFIG_ERROR') return rawEnv;
+    throw error;
+  }
 }
 
 /** Last resolved command, used to label errors thrown after option parsing. */
@@ -197,7 +207,7 @@ async function confirmLocalWrite(
 
 export function createProgram(options: ProgramOptions = {}): Command {
   const rawEnv = options.env ?? process.env;
-  const env = loadConfigEnv(rawEnv);
+  const env = options.resolvedEnv ?? tryLoadConfigEnv(rawEnv);
   const io = options.io ?? defaultIO;
   const version = options.version ?? packageVersion();
   const locale = options.locale ?? resolveLocale(undefined, env);
@@ -351,14 +361,14 @@ export function createProgram(options: ProgramOptions = {}): Command {
     const isWrite = action === 'install' || action === 'uninstall' || action === 'update';
     const skillOpts = {
       action,
-      source: opts.source,
+      source: opts.source ?? env.LIANDI_SKILL_SOURCE,
       agents: opts.agent,
       copy: Boolean(opts.copy),
       query,
       owner: opts.owner,
       yes: true,
       json: jsonMode && (action === 'install' || action === 'list'),
-      env,
+      env: rawEnv,
       runner: options.skillRunner,
     };
 
@@ -595,10 +605,10 @@ export async function run(argv: string[], options: ProgramOptions = {}): Promise
   let color = resolveColor(pending?.color, io.stderr, effectiveEnv);
   let locale = options.locale ?? resolveLocale(pending?.lang ?? langFromArgv(argv), effectiveEnv);
   try {
-    effectiveEnv = loadConfigEnv(rawEnv);
+    effectiveEnv = tryLoadConfigEnv(rawEnv);
     color = resolveColor(pending?.color, io.stderr, effectiveEnv);
     locale = options.locale ?? resolveLocale(pending?.lang ?? langFromArgv(argv), effectiveEnv);
-    await createProgram({ ...options, env: rawEnv, locale }).parseAsync(argv, { from: 'user' });
+    await createProgram({ ...options, env: rawEnv, resolvedEnv: effectiveEnv, locale }).parseAsync(argv, { from: 'user' });
     return 0;
   } catch (error) {
     if (error instanceof CommanderError && ['commander.helpDisplayed', 'commander.version'].includes(error.code)) return 0;

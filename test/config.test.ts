@@ -253,4 +253,34 @@ describe('CLI config command', () => {
     expect(await run(['config', 'unset', 'LIANDI_LANG', '-y', '-j'], { io, env })).toBe(0);
     expect(JSON.parse(io.out).data).toMatchObject({ key: 'LIANDI_LANG', removed: true });
   });
+
+  it('keeps --help, --version and config path working when global .env is malformed and localizes dry-run labels', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'liandi-cli-cfg-bad-'));
+    const env = testEnv(home, { LIANDI_LANG: 'zh-CN' });
+    mkdirSync(join(home, 'liandi'), { recursive: true });
+    writeFileSync(join(home, 'liandi', '.env'), 'BROKEN="unterminated\n');
+
+    const io = testIO('y', false);
+    expect(await run(['--help'], { io, env })).toBe(0);
+    expect(io.out).toContain('config');
+
+    io.out = '';
+    expect(await run(['config', 'path', '-j'], { io, env })).toBe(0);
+    expect(JSON.parse(io.out).data.path).toBe(globalEnvPath(env));
+
+    io.err = '';
+    expect(await run(['config', 'list', '-j'], { io, env })).toBe(2);
+    expect(JSON.parse(io.err).error.code).toBe('CONFIG_ERROR');
+
+    // Fix the .env file and verify localized dry-run labels
+    writeFileSync(join(home, 'liandi', '.env'), 'EXISTING=1\n');
+    io.out = '';
+    expect(await run(['config', 'EXISTING=2', 'FRESH=3', '-d', '--no-color'], { io, env })).toBe(0);
+    expect(io.out).toContain('覆盖: EXISTING=2');
+    expect(io.out).toContain('新增: FRESH=3');
+
+    io.out = '';
+    expect(await run(['config', 'unset', 'EXISTING', '-d', '--no-color'], { io, env })).toBe(0);
+    expect(io.out).toContain('删除: EXISTING');
+  });
 });

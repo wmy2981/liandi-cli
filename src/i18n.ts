@@ -277,6 +277,7 @@ export interface Messages {
     configSaved: string;
     configActionAdd: string;
     configActionOverwrite: string;
+    configActionUnset: string;
     configUnset: string;
     configNotFound: string;
     emptyConfig: string;
@@ -542,6 +543,7 @@ Run "liandi <group> --help" for subcommands.`,
     configSaved: 'Global environment configuration saved',
     configActionAdd: 'added',
     configActionOverwrite: 'overwritten',
+    configActionUnset: 'unset',
     configUnset: 'Removed environment variable from global .env',
     configNotFound: 'Environment variable is not set in global .env',
     emptyConfig: 'No environment variables configured in global .env.',
@@ -801,6 +803,7 @@ const ZH_CN: Messages = {
     configSaved: '已保存全局环境变量配置',
     configActionAdd: '新增',
     configActionOverwrite: '覆盖',
+    configActionUnset: '删除',
     configUnset: '已从全局 .env 移除环境变量',
     configNotFound: '全局 .env 中未设置该环境变量',
     emptyConfig: '全局 .env 中尚未配置任何环境变量。',
@@ -1060,6 +1063,7 @@ const ZH_TW: Messages = {
     configSaved: '已儲存全域環境變數設定',
     configActionAdd: '新增',
     configActionOverwrite: '覆寫',
+    configActionUnset: '移除',
     configUnset: '已從全域 .env 移除環境變數',
     configNotFound: '全域 .env 中未設定該環境變數',
     emptyConfig: '全域 .env 中尚未設定任何環境變數。',
@@ -1339,6 +1343,11 @@ const PATTERN_ERRORS: readonly PatternRule[] = [
     pattern: /^(.+) contains invalid control characters$/u,
     'zh-CN': m => `${SEGMENT_LABELS[m[1]!]?.['zh-CN'] ?? m[1]}包含非法控制字符`,
     'zh-TW': m => `${SEGMENT_LABELS[m[1]!]?.['zh-TW'] ?? m[1]}包含無效控制字元`,
+  },
+  {
+    pattern: /^(.+) contains disallowed shell characters$/u,
+    'zh-CN': m => `${SEGMENT_LABELS[m[1]!]?.['zh-CN'] ?? m[1]}包含不允许的 shell 特殊字符`,
+    'zh-TW': m => `${SEGMENT_LABELS[m[1]!]?.['zh-TW'] ?? m[1]}包含不允許的 shell 特殊字元`,
   },
   // Commander argument/option parse errors
   {
