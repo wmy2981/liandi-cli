@@ -76,6 +76,6 @@ npm view liandi version dist.tarball
 ## 跨平台說明
 
 - `bin` 指向含 `#!/usr/bin/env node` 的 `dist/cli.js`，npm 會於 Windows 自動產生 `liandi.cmd` 與 `liandi.ps1`。
-- CI 在 `ubuntu-latest`、`macos-latest` 與 `windows-latest` 上執行 Node 20 / 22 / 24 矩陣測試。
+- CI 在 `ubuntu-latest`、`macos-latest` 與 `windows-latest` 上執行 Node 22 / 24 / 26 矩陣測試。
 - 發布套件僅包含 `dist/`、`skills/`、`docs/`、`CHANGELOG.md`、`README.md`、`README.zh-TW.md`、`README.en.md`、`LICENSE` 與 `THIRD_PARTY_NOTICES.md`；`scripts/pack-check.mjs` 會阻止原始碼或 `node_modules` 混入。
 - 全域設定在 Windows 使用 `%APPDATA%`，其他系統使用 `$XDG_CONFIG_HOME`（預設 `~/.config`）。

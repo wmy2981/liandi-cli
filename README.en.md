@@ -14,12 +14,12 @@ Human and agent friendly CLI for the [ld246.com (链滴)](https://ld246.com) com
 - Inline body with `--content` or UTF-8 Markdown/HTML files with `--content-file`.
 - Layered API Token configuration with credential redaction in previews and error details.
 - Built-in `liandi/<version>` User-Agent and installable agent skill.
-- Node.js 20+, cross-platform on Windows/macOS/Linux, with only `commander` as a runtime dependency.
-- Semver tag-driven releases; CI tests across all three platforms × Node 20/22/24 plus packaging smoke checks.
+- Node.js 22.12+, cross-platform on Windows/macOS/Linux, with only `commander` as a runtime dependency.
+- Semver tag-driven releases; CI tests across all three platforms × Node 22/24/26 plus packaging smoke checks.
 
 ## Installation & Usage
 
-Requires Node.js 20 or newer on Windows, macOS, or Linux.
+Requires Node.js 22.12 or newer on Windows, macOS, or Linux.
 
 ```sh
 # Run without installing (npx fetches the latest release)

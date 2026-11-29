@@ -1,6 +1,6 @@
 # Contributing
 
-1. Use Node.js 20 or newer.
+1. Use Node.js 22.12 or newer.
 2. Run `npm install`, then `npm run typecheck` (sources and tests), `npm run build`, `npm test`, and `node scripts/verify.mjs` before submitting changes.
 3. Keep command names and the JSON envelope stable for agents.
 4. All remote state changes and local skill installations must support `--dry-run` and require confirmation unless `--yes` is explicitly supplied.

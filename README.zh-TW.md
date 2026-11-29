@@ -14,12 +14,12 @@
 - `--content` 內嵌內容或 `--content-file` 讀取 UTF-8 Markdown/HTML 檔案。
 - 多層設定獨立管理 API Token，日誌與預覽不輸出憑證。
 - 內建 `liandi/<version>` User-Agent，可安裝 Agent 技能。
-- Node.js 20+，跨平台支援 Windows / macOS / Linux，執行時期僅相依 Commander。
-- 遵循語意化版本，推送 tag 觸發發布；CI 涵蓋三平台 × Node 20/22/24 與封裝安裝驗證。
+- Node.js 22.12+，跨平台支援 Windows / macOS / Linux，執行時期僅相依 Commander。
+- 遵循語意化版本，推送 tag 觸發發布；CI 涵蓋三平台 × Node 22/24/26 與封裝安裝驗證。
 
 ## 安裝與執行
 
-需要 Node.js 20 或以上版本，支援 Windows、macOS 與 Linux。
+需要 Node.js 22.12 或以上版本，支援 Windows、macOS 與 Linux。
 
 ```sh
 # 免安裝直接執行（npx 會拉取最新版）
