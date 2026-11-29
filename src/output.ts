@@ -71,13 +71,32 @@ export function formatOutput(envelope: OutputEnvelope, options: FormatOptions = 
   return envelope.hint ? `${body}\n\n${paint(ANSI.cyan)(envelope.hint)}` : body;
 }
 
-/** A preview is the request that would be sent; show the target first, then the body. */
+/** A preview is the operation that would run; show the target first, then the details. */
 function formatDryRun(value: unknown): string {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return formatData(value);
-  const preview = value as { method?: unknown; url?: unknown; body?: unknown; action?: unknown; destination?: unknown };
+  const preview = value as {
+    method?: unknown; url?: unknown; body?: unknown;
+    display?: unknown; path?: unknown; entries?: unknown; action?: unknown; key?: unknown;
+  };
   if (typeof preview.method === 'string' && typeof preview.url === 'string') {
     const head = `${preview.method} ${preview.url}`;
     return preview.body === undefined ? head : `${head}\n${formatData(preview.body)}`;
+  }
+  if (typeof preview.display === 'string') {
+    return preview.display;
+  }
+  if (typeof preview.path === 'string' && Array.isArray(preview.entries)) {
+    const lines = [preview.path];
+    for (const item of preview.entries) {
+      if (item && typeof item === 'object' && 'key' in item) {
+        const entry = item as { key?: unknown; value?: unknown; action?: unknown };
+        lines.push(`${String(entry.action ?? 'set')}: ${String(entry.key)}=${String(entry.value ?? '')}`);
+      }
+    }
+    return lines.join('\n');
+  }
+  if (typeof preview.path === 'string' && preview.action === 'unset' && typeof preview.key === 'string') {
+    return `unset ${preview.key}\n${preview.path}`;
   }
   return formatData(value);
 }

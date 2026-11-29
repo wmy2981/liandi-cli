@@ -114,6 +114,15 @@ export interface Messages {
       time: string;
       skill: string;
       skillInstall: string;
+      skillUninstall: string;
+      skillUpdate: string;
+      skillList: string;
+      skillFind: string;
+      config: string;
+      configList: string;
+      configGet: string;
+      configUnset: string;
+      configPath: string;
     };
     options: {
       title: string;
@@ -134,6 +143,12 @@ export interface Messages {
       visible: string;
       userNumber: string;
       eventSize: string;
+      skillSource: string;
+      skillAgent: string;
+      skillCopy: string;
+      skillOwner: string;
+      configAssignments: string;
+      configReveal: string;
     };
   };
   output: {
@@ -142,6 +157,10 @@ export interface Messages {
     cancelled: string;
     confirmOperation: string;
     confirmSkill: string;
+    confirmSkillUninstall: string;
+    confirmSkillUpdate: string;
+    confirmConfigOverwrite: (keys: string[], path: string) => string;
+    confirmConfigUnset: (key: string, path: string) => string;
   };
   render: {
     listSeparator: string;
@@ -188,6 +207,12 @@ export interface Messages {
       timestamp: string;
       location: string;
       files: string;
+      command: string;
+      scope: string;
+      source: string;
+      path: string;
+      key: string;
+      value: string;
     };
     sections: {
       body: string;
@@ -244,6 +269,18 @@ export interface Messages {
     noticeNames: Record<string, string>;
     markedRead: (name: string) => string;
     skillInstalled: string;
+    skillUninstalled: string;
+    skillUpdated: string;
+    skillListed: string;
+    skillFound: string;
+    skillGlobalScope: string;
+    configSaved: string;
+    configActionAdd: string;
+    configActionOverwrite: string;
+    configUnset: string;
+    configNotFound: string;
+    emptyConfig: string;
+    configNotSet: string;
   };
 }
 
@@ -317,8 +354,17 @@ Run "liandi <group> --help" for subcommands.`,
       topNewbies: 'Newly registered users',
       topFollowers: 'Users ranked by followers',
       time: 'Current server time',
-      skill: 'Install the bundled agent skill',
-      skillInstall: 'Install or update ~/.agents/skills/liandi (local file write)',
+      skill: 'Manage the liandi agent skill via npx skills',
+      skillInstall: 'Install the liandi skill globally via npx skills (write)',
+      skillUninstall: 'Uninstall the global liandi skill via npx skills (write)',
+      skillUpdate: 'Update the global liandi skill via npx skills (write)',
+      skillList: 'List globally installed skills via npx skills',
+      skillFind: 'Search skills via npx skills',
+      config: 'Manage global .env environment variables',
+      configList: 'List configured variables in the global .env file',
+      configGet: 'Read one variable from the global .env file',
+      configUnset: 'Remove one variable from the global .env file (write)',
+      configPath: 'Show the global .env file path',
     },
     options: {
       title: 'Article title',
@@ -339,6 +385,12 @@ Run "liandi <group> --help" for subcommands.`,
       visible: 'true: only the author can see it; false: public',
       userNumber: 'Treat <name> as a user number',
       eventSize: 'Number of events, 1-64',
+      skillSource: 'Skill source package or repository (default: wmy2981/liandi-cli)',
+      skillAgent: 'Target agent(s) to install, remove, or filter',
+      skillCopy: 'Copy files instead of symlinking',
+      skillOwner: 'Filter search by GitHub owner',
+      configAssignments: 'KEY=VALUE assignments to write to the global .env file',
+      configReveal: 'Show unmasked secret value',
     },
   },
   output: {
@@ -346,7 +398,14 @@ Run "liandi <group> --help" for subcommands.`,
     dryRun: 'Dry run: no request was sent.',
     cancelled: 'Cancelled: no request was sent.',
     confirmOperation: 'Execute this operation? [y/N] ',
-    confirmSkill: 'Install this skill? [y/N] ',
+    confirmSkill: 'Install this skill globally via npx skills? [y/N] ',
+    confirmSkillUninstall: 'Uninstall this global skill via npx skills? [y/N] ',
+    confirmSkillUpdate: 'Update this global skill via npx skills? [y/N] ',
+    confirmConfigOverwrite: (keys, path) =>
+      keys.length === 1
+        ? `Environment variable ${keys[0]} already exists in ${path}. Overwrite? [y/N] `
+        : `Environment variables ${keys.join(', ')} already exist in ${path}. Overwrite? [y/N] `,
+    confirmConfigUnset: (key, path) => `Remove ${key} from ${path}? [y/N] `,
   },
   render: {
     listSeparator: ', ',
@@ -393,6 +452,12 @@ Run "liandi <group> --help" for subcommands.`,
       timestamp: 'Timestamp',
       location: 'Location',
       files: 'Files',
+      command: 'Command',
+      scope: 'Scope',
+      source: 'Source',
+      path: 'Path',
+      key: 'Variable',
+      value: 'Value',
     },
     sections: {
       body: 'Body',
@@ -468,7 +533,19 @@ Run "liandi <group> --help" for subcommands.`,
       following: 'following',
     },
     markedRead: name => `Marked ${name} notifications as read`,
-    skillInstalled: 'Skill installed or updated',
+    skillInstalled: 'Skill installed globally via npx skills',
+    skillUninstalled: 'Skill uninstalled globally via npx skills',
+    skillUpdated: 'Skill updated globally via npx skills',
+    skillListed: 'Global skills',
+    skillFound: 'Skill search results',
+    skillGlobalScope: 'global',
+    configSaved: 'Global environment configuration saved',
+    configActionAdd: 'added',
+    configActionOverwrite: 'overwritten',
+    configUnset: 'Removed environment variable from global .env',
+    configNotFound: 'Environment variable is not set in global .env',
+    emptyConfig: 'No environment variables configured in global .env.',
+    configNotSet: '(not set)',
   },
 };
 
@@ -539,8 +616,17 @@ const ZH_CN: Messages = {
       topNewbies: '新注册用户榜',
       topFollowers: '粉丝排行榜',
       time: '当前服务器时间',
-      skill: '安装内置 Agent 技能',
-      skillInstall: '安装或更新 ~/.agents/skills/liandi（本地文件写入）',
+      skill: '通过 npx skills 管理 liandi Agent 技能',
+      skillInstall: '通过 npx skills 全局安装 liandi 技能（写操作）',
+      skillUninstall: '通过 npx skills 卸载全局 liandi 技能（写操作）',
+      skillUpdate: '通过 npx skills 更新全局 liandi 技能（写操作）',
+      skillList: '通过 npx skills 列出全局已安装技能',
+      skillFind: '通过 npx skills 搜索技能',
+      config: '管理全局 .env 环境变量',
+      configList: '列出全局 .env 中已配置的环境变量',
+      configGet: '从全局 .env 读取单个环境变量',
+      configUnset: '从全局 .env 删除指定环境变量（写操作）',
+      configPath: '显示全局 .env 文件路径',
     },
     options: {
       title: '帖子标题',
@@ -561,6 +647,12 @@ const ZH_CN: Messages = {
       visible: 'true：仅作者可见；false：公开',
       userNumber: '将 <name> 视为用户号',
       eventSize: '动态条数（1-64）',
+      skillSource: '技能源包名或仓库地址（默认：wmy2981/liandi-cli）',
+      skillAgent: '指定目标 Agent（可传多个）',
+      skillCopy: '复制文件而非创建符号链接',
+      skillOwner: '按 GitHub 所有者筛选',
+      configAssignments: '要写入全局 .env 的 KEY=VALUE 环境变量赋值',
+      configReveal: '显示未脱敏的敏感值',
     },
   },
   output: {
@@ -568,7 +660,11 @@ const ZH_CN: Messages = {
     dryRun: '预览模式：未发送请求。',
     cancelled: '已取消：未发送请求。',
     confirmOperation: '确认执行此操作？[y/N] ',
-    confirmSkill: '确认安装此技能？[y/N] ',
+    confirmSkill: '确认通过 npx skills 全局安装此技能？[y/N] ',
+    confirmSkillUninstall: '确认通过 npx skills 卸载此全局技能？[y/N] ',
+    confirmSkillUpdate: '确认通过 npx skills 更新此全局技能？[y/N] ',
+    confirmConfigOverwrite: (keys, path) => `环境变量 ${keys.join('、')} 已存在于 ${path}，是否覆盖？[y/N] `,
+    confirmConfigUnset: (key, path) => `确认从 ${path} 删除 ${key}？[y/N] `,
   },
   render: {
     listSeparator: '、',
@@ -615,6 +711,12 @@ const ZH_CN: Messages = {
       timestamp: '时间戳',
       location: '位置',
       files: '文件',
+      command: '命令',
+      scope: '范围',
+      source: '来源',
+      path: '路径',
+      key: '变量名',
+      value: '值',
     },
     sections: {
       body: '正文',
@@ -690,7 +792,19 @@ const ZH_CN: Messages = {
       following: '关注',
     },
     markedRead: name => `已将${name}消息标记为已读`,
-    skillInstalled: '技能已安装或更新',
+    skillInstalled: '已通过 npx skills 全局安装技能',
+    skillUninstalled: '已通过 npx skills 卸载全局技能',
+    skillUpdated: '已通过 npx skills 更新全局技能',
+    skillListed: '全局技能列表',
+    skillFound: '技能搜索结果',
+    skillGlobalScope: '全局',
+    configSaved: '已保存全局环境变量配置',
+    configActionAdd: '新增',
+    configActionOverwrite: '覆盖',
+    configUnset: '已从全局 .env 移除环境变量',
+    configNotFound: '全局 .env 中未设置该环境变量',
+    emptyConfig: '全局 .env 中尚未配置任何环境变量。',
+    configNotSet: '（未设置）',
   },
 };
 
@@ -761,8 +875,17 @@ const ZH_TW: Messages = {
       topNewbies: '新註冊使用者榜',
       topFollowers: '粉絲排行榜',
       time: '目前伺服器時間',
-      skill: '安裝內建 Agent 技能',
-      skillInstall: '安裝或更新 ~/.agents/skills/liandi（本機檔案寫入）',
+      skill: '透過 npx skills 管理 liandi Agent 技能',
+      skillInstall: '透過 npx skills 全域安裝 liandi 技能（寫入操作）',
+      skillUninstall: '透過 npx skills 解除安裝全域 liandi 技能（寫入操作）',
+      skillUpdate: '透過 npx skills 更新全域 liandi 技能（寫入操作）',
+      skillList: '透過 npx skills 列出全域已安裝技能',
+      skillFind: '透過 npx skills 搜尋技能',
+      config: '管理全域 .env 環境變數',
+      configList: '列出全域 .env 中已設定的環境變數',
+      configGet: '從全域 .env 讀取單一環境變數',
+      configUnset: '從全域 .env 移除指定環境變數（寫入操作）',
+      configPath: '顯示全域 .env 檔案路徑',
     },
     options: {
       title: '貼文標題',
@@ -783,6 +906,12 @@ const ZH_TW: Messages = {
       visible: 'true：僅作者可見；false：公開',
       userNumber: '將 <name> 視為使用者編號',
       eventSize: '動態則數（1-64）',
+      skillSource: '技能來源套件或儲存庫位址（預設：wmy2981/liandi-cli）',
+      skillAgent: '指定目標 Agent（可傳多個）',
+      skillCopy: '複製檔案而非建立符號連結',
+      skillOwner: '依 GitHub 擁有者篩選',
+      configAssignments: '要寫入全域 .env 的 KEY=VALUE 環境變數賦值',
+      configReveal: '顯示未遮罩的敏感值',
     },
   },
   output: {
@@ -790,7 +919,11 @@ const ZH_TW: Messages = {
     dryRun: '預覽模式：未傳送請求。',
     cancelled: '已取消：未傳送請求。',
     confirmOperation: '確認執行此操作？[y/N] ',
-    confirmSkill: '確認安裝此技能？[y/N] ',
+    confirmSkill: '確認透過 npx skills 全域安裝此技能？[y/N] ',
+    confirmSkillUninstall: '確認透過 npx skills 解除安裝此全域技能？[y/N] ',
+    confirmSkillUpdate: '確認透過 npx skills 更新此全域技能？[y/N] ',
+    confirmConfigOverwrite: (keys, path) => `環境變數 ${keys.join('、')} 已存在於 ${path}，是否覆寫？[y/N] `,
+    confirmConfigUnset: (key, path) => `確認從 ${path} 移除 ${key}？[y/N] `,
   },
   render: {
     listSeparator: '、',
@@ -837,6 +970,12 @@ const ZH_TW: Messages = {
       timestamp: '時間戳',
       location: '位置',
       files: '檔案',
+      command: '命令',
+      scope: '範圍',
+      source: '來源',
+      path: '路徑',
+      key: '變數名稱',
+      value: '值',
     },
     sections: {
       body: '內文',
@@ -912,7 +1051,19 @@ const ZH_TW: Messages = {
       following: '關注',
     },
     markedRead: name => `已將${name}通知標記為已讀`,
-    skillInstalled: '技能已安裝或更新',
+    skillInstalled: '已透過 npx skills 全域安裝技能',
+    skillUninstalled: '已透過 npx skills 解除安裝全域技能',
+    skillUpdated: '已透過 npx skills 更新全域技能',
+    skillListed: '全域技能列表',
+    skillFound: '技能搜尋結果',
+    skillGlobalScope: '全域',
+    configSaved: '已儲存全域環境變數設定',
+    configActionAdd: '新增',
+    configActionOverwrite: '覆寫',
+    configUnset: '已從全域 .env 移除環境變數',
+    configNotFound: '全域 .env 中未設定該環境變數',
+    emptyConfig: '全域 .env 中尚未設定任何環境變數。',
+    configNotSet: '（未設定）',
   },
 };
 
@@ -1013,6 +1164,26 @@ const EXACT_ERRORS: Record<string, { 'zh-CN': string; 'zh-TW': string }> = {
     'zh-CN': '无效的 .env：双引号未闭合',
     'zh-TW': '無效的 .env：雙引號未閉合',
   },
+  'Invalid .env: unexpected characters after closing quote': {
+    'zh-CN': '无效的 .env：闭合引号后存在多余字符',
+    'zh-TW': '無效的 .env：閉合引號後存在多餘字元',
+  },
+  'Cannot read global configuration': {
+    'zh-CN': '无法读取全局配置',
+    'zh-TW': '無法讀取全域設定',
+  },
+  'Invalid config entry. Use KEY=VALUE with a valid variable name': {
+    'zh-CN': '配置项格式无效，请使用合法变量名的 KEY=VALUE 格式',
+    'zh-TW': '設定項格式無效，請使用合法變數名稱的 KEY=VALUE 格式',
+  },
+  'Invalid config entry. Value contains a NUL byte': {
+    'zh-CN': '配置项格式无效：值包含空字节',
+    'zh-TW': '設定項格式無效：值包含空位元組',
+  },
+  'npx is required to manage skills. Install Node.js/npm and ensure npx is on PATH': {
+    'zh-CN': '管理技能需要 npx。请先安装 Node.js/npm 并确保 npx 在 PATH 中',
+    'zh-TW': '管理技能需要 npx。請先安裝 Node.js/npm 並確保 npx 在 PATH 中',
+  },
   'Base URL must be an absolute HTTP(S) URL': {
     'zh-CN': 'Base URL 必须是完整的 HTTP(S) 地址',
     'zh-TW': 'Base URL 必須是完整的 HTTP(S) 位址',
@@ -1046,6 +1217,10 @@ const SEGMENT_LABELS: Record<string, { 'zh-CN': string; 'zh-TW': string }> = {
   'Article ID': { 'zh-CN': '帖子 ID', 'zh-TW': '貼文 ID' },
   'Comment ID': { 'zh-CN': '回帖 ID', 'zh-TW': '回覆 ID' },
   'User number': { 'zh-CN': '用户号', 'zh-TW': '使用者編號' },
+  'Skill source': { 'zh-CN': '技能源', 'zh-TW': '技能來源' },
+  Agent: { 'zh-CN': 'Agent 名称', 'zh-TW': 'Agent 名稱' },
+  'Search query': { 'zh-CN': '搜索关键词', 'zh-TW': '搜尋關鍵字' },
+  Owner: { 'zh-CN': '所有者', 'zh-TW': '擁有者' },
 };
 
 const CONFIG_LABELS: Record<string, { 'zh-CN': string; 'zh-TW': string }> = {
@@ -1134,6 +1309,36 @@ const PATTERN_ERRORS: readonly PatternRule[] = [
     pattern: /^Cannot install the liandi skill: (.+)$/u,
     'zh-CN': m => `无法安装 liandi 技能：${m[1]}`,
     'zh-TW': m => `無法安裝 liandi 技能：${m[1]}`,
+  },
+  {
+    pattern: /^Cannot run npx skills: (.+)$/u,
+    'zh-CN': m => `无法运行 npx skills：${m[1]}`,
+    'zh-TW': m => `無法執行 npx skills：${m[1]}`,
+  },
+  {
+    pattern: /^npx skills (.+) failed \(exit (\d+)\)$/u,
+    'zh-CN': m => `npx skills ${m[1]} 执行失败（退出码 ${m[2]}）`,
+    'zh-TW': m => `npx skills ${m[1]} 執行失敗（結束碼 ${m[2]}）`,
+  },
+  {
+    pattern: /^Cannot write global configuration: (.+)$/u,
+    'zh-CN': m => `无法写入全局配置：${m[1]}`,
+    'zh-TW': m => `無法寫入全域設定：${m[1]}`,
+  },
+  {
+    pattern: /^Invalid variable name: (.+)$/u,
+    'zh-CN': m => `无效的环境变量名：${m[1]}`,
+    'zh-TW': m => `無效的環境變數名稱：${m[1]}`,
+  },
+  {
+    pattern: /^Environment variable (.+) already exists\. Review with --dry-run, then rerun with --yes$/u,
+    'zh-CN': m => `环境变量 ${m[1]} 已存在。请先使用 --dry-run 预览，再加 --yes 覆盖`,
+    'zh-TW': m => `環境變數 ${m[1]} 已存在。請先使用 --dry-run 預覽，再加 --yes 覆寫`,
+  },
+  {
+    pattern: /^(.+) contains invalid control characters$/u,
+    'zh-CN': m => `${SEGMENT_LABELS[m[1]!]?.['zh-CN'] ?? m[1]}包含非法控制字符`,
+    'zh-TW': m => `${SEGMENT_LABELS[m[1]!]?.['zh-TW'] ?? m[1]}包含無效控制字元`,
   },
   // Commander argument/option parse errors
   {

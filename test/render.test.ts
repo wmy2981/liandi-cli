@@ -163,7 +163,8 @@ describe('write confirmations and fallbacks', () => {
   it('names the write instead of dumping {code:0}', () => {
     expect(render('comments.post', wrap({ code: 0 }), context)).toBe('已发布回帖');
     expect(render('notices.read.at', wrap(null), context)).toBe('已将提及消息标记为已读');
-    expect(render('skill.install', { destination: 'C:\\skills\\liandi', files: ['SKILL.md'] }, context)).toContain('位置  C:\\skills\\liandi');
+    expect(render('skill.install', { display: 'npx --yes skills add wmy2981/liandi-cli --skill liandi --global --yes', source: 'wmy2981/liandi-cli' }, context)).toContain('npx --yes skills add');
+    expect(render('config.set', { path: 'C:\\liandi\\.env', entries: [{ key: 'FOO', value: 'bar', action: 'add' }] }, context)).toContain('FOO=bar (新增)');
   });
   it('links the article when the write returns one', () => {
     const text = render('articles.post', wrap({ article: { ...article } }), context);
@@ -204,7 +205,8 @@ describe('multi-locale rendering (en and zh-TW)', () => {
 
     expect(render('articles.post', wrap({ article }), enContext)).toContain('Article published\nLink  https://ld246.com/article/1795318034189');
     expect(render('notices.read.at', wrap(null), enContext)).toBe('Marked mention notifications as read');
-    expect(render('skill.install', { destination: '/tmp/liandi', files: ['SKILL.md', 'references/commands.md'] }, enContext)).toContain('Skill installed or updated');
+    expect(render('skill.install', { display: 'npx --yes skills add wmy2981/liandi-cli --skill liandi --global --yes', source: 'wmy2981/liandi-cli' }, enContext)).toContain('Skill installed globally via npx skills');
+    expect(render('config.list', { path: '/tmp/.env', entries: [{ key: 'A', value: '1' }] }, enContext)).toContain('A=1');
   });
 
   it('renders articles, users, notifications, time and writes in Traditional Chinese', () => {
@@ -227,6 +229,7 @@ describe('multi-locale rendering (en and zh-TW)', () => {
 
     expect(render('articles.post', wrap({ article }), twContext)).toContain('已發布貼文\n連結  https://ld246.com/article/1795318034189');
     expect(render('notices.read.at', wrap(null), twContext)).toBe('已將提及通知標記為已讀');
-    expect(render('skill.install', { destination: '/tmp/liandi', files: ['SKILL.md'] }, twContext)).toContain('技能已安裝或更新');
+    expect(render('skill.install', { display: 'npx --yes skills add wmy2981/liandi-cli --skill liandi --global --yes', source: 'wmy2981/liandi-cli' }, twContext)).toContain('已透過 npx skills 全域安裝技能');
+    expect(render('config.unset', { path: '/tmp/.env', key: 'A', removed: true }, twContext)).toContain('已從全域 .env 移除環境變數');
   });
 });

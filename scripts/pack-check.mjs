@@ -61,7 +61,7 @@ console.log('4. running the installed CLI');
 const version = run(process.execPath, [installed, '--version'], { cwd: work }).trim();
 if (version !== pkg.version) throw new Error(`version output ${version} != package.json ${pkg.version}`);
 const help = run(process.execPath, [installed, '--help'], { cwd: work });
-for (const group of ['article', 'comment', 'user', 'notice', 'time']) {
+for (const group of ['article', 'comment', 'user', 'notice', 'time', 'skill', 'config']) {
   if (!help.includes(group)) throw new Error(`help is missing ${group}`);
 }
 
@@ -70,9 +70,19 @@ const preview = JSON.parse(run(process.execPath, [installed, 'article', 'post', 
 if (preview.status !== 'dry-run') throw new Error('dry run did not preview');
 if (!preview.data.url.endsWith('/api/v2/article')) throw new Error(`unexpected url ${preview.data.url}`);
 
+for (const args of [['skill', 'install', '-d', '-j'], ['skill', 'uninstall', '-d', '-j'], ['skill', 'update', '-d', '-j']]) {
+  const skillPreview = JSON.parse(run(process.execPath, [installed, ...args], { cwd: work, env }));
+  if (skillPreview.status !== 'dry-run' || skillPreview.data?.command !== 'npx' || !skillPreview.data?.args?.includes('skills')) {
+    throw new Error(`unexpected skill dry-run preview for ${args.join(' ')}`);
+  }
+}
+
 const home = join(work, 'home');
-const installedSkill = JSON.parse(run(process.execPath, [installed, 'skill', 'install', '-y', '-j'], { cwd: work, env: { ...env, HOME: home, USERPROFILE: home } }));
-if (!existsSync(join(home, '.agents', 'skills', 'liandi', 'SKILL.md'))) throw new Error(`skill install failed: ${installedSkill.data?.destination}`);
+const cfgEnv = { ...env, APPDATA: home, XDG_CONFIG_HOME: home, HOME: home, USERPROFILE: home };
+const cfgSet = JSON.parse(run(process.execPath, [installed, 'config', 'LIANDI_TOKEN=pack-token', '-j'], { cwd: work, env: cfgEnv }));
+if (cfgSet.status !== 'success' || !cfgSet.data?.added?.includes('LIANDI_TOKEN')) throw new Error('config set failed');
+const cfgList = JSON.parse(run(process.execPath, [installed, 'config', 'list', '-j'], { cwd: work, env: cfgEnv }));
+if (!cfgList.data?.entries?.some(item => item.key === 'LIANDI_TOKEN' && item.value === '[REDACTED]')) throw new Error('config list failed');
 
 const binDir = join(prefix, 'node_modules', '.bin');
 console.log(`5. ok — tarball ${tarball.split('/').pop()}, bin dir ${readdirSync(binDir).join(', ')}`);

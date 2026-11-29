@@ -99,6 +99,12 @@ describe('CLI integration', () => {
     expect(await run(['article', 'post', '--help'], { io, env })).toBe(0);
     for (const flag of ['--token', '--base-url', '--format', '--json', '--dry-run', '--yes', '--color', '--no-color']) expect(io.out).toContain(flag);
   });
+  it('lists skill and config groups in root help', async () => {
+    const { io, env } = harness();
+    expect(await run(['--help'], { io, env })).toBe(0);
+    expect(io.out).toContain('skill');
+    expect(io.out).toContain('config');
+  });
   it('colors status lines only when the flag or the terminal asks for it', async () => {
     const { io, env } = harness();
     expect(await run(['bogus', '--color', 'always'], { io, env })).toBe(2);

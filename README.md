@@ -80,12 +80,12 @@ Token 来源优先级从高到低：
 建议用受保护的 `.env` 文件，而非可能留在 shell 历史或进程列表中的 `--token`：
 
 ```sh
-cp .env.example .env
-chmod 600 .env
-# 编辑 .env，填入 LIANDI_TOKEN
+# 写入全局配置（Windows 写入 %APPDATA%\liandi\.env，Linux/macOS 写入 ~/.config/liandi/.env）
+liandi config LIANDI_TOKEN=你的API_Token
+liandi config list
 ```
 
-`.env` 已加入 `.gitignore`。支持 `KEY=value`、单/双引号、`export KEY=value` 和注释，不执行 shell 表达式。`LIANDI_BASE_URL` 或 `-b, --base-url` 可指定私有/测试服务器，默认 `https://ld246.com`。
+如果同名环境变量已存在，`liandi config` 会先询问是否覆盖（`-y` 跳过确认，`-d` 仅预览）。`.env` 已加入 `.gitignore`。支持 `KEY=value`、单/双引号、`export KEY=value` 和注释，不执行 shell 表达式。`LIANDI_BASE_URL` 或 `-b, --base-url` 可指定私有/测试服务器，默认 `https://ld246.com`。
 
 ## 输出约定
 
@@ -194,7 +194,7 @@ liandi --help --lang zh-TW
 
 ## 写操作安全流程
 
-发帖、更新、回帖、标记通知已读和技能安装均按写操作处理。
+发帖、更新、回帖、标记通知已读、`skill install|uninstall|update`、`config unset` 以及覆盖已有环境变量的 `config KEY=VALUE` 均按写操作处理。
 
 ```sh
 # 1. 只预览，不发送请求
@@ -258,7 +258,7 @@ liandi top followers
 liandi time
 ```
 
-命令刻意保持简短：`article list|get|post|edit|source`、`comment post|edit`、`user me|get|articles|comments|events|watches|follows|tags|stars|followers`、`notice unread|<type>|read`、`domain|tag list|get`、`top newbies|followers`、`time`。也支持别名 `a`/`c`/`u`/`n`/`dom`/`tags`/`tops`。完整参数见 `liandi <group> --help` 或 [技能命令参考](skills/liandi/references/commands.md)。
+命令刻意保持简短：`article list|get|post|edit|source`、`comment post|edit`、`user me|get|articles|comments|events|watches|follows|tags|stars|followers`、`notice unread|<type>|read`、`domain|tag list|get`、`top newbies|followers`、`time`、`skill install|uninstall|update|list|find`、`config [KEY=VALUE]|list|get|unset|path`。也支持别名 `a`/`c`/`u`/`n`/`dom`/`tags`/`tops`。完整参数见 `liandi <group> --help` 或 [技能命令参考](skills/liandi/references/commands.md)。
 
 ### 正文文件
 
@@ -266,12 +266,51 @@ liandi time
 
 ## Agent 技能
 
+无需安装 `liandi` CLI，也可以直接通过 `npx skills` 全局安装和管理 `liandi` 技能：
+
+```sh
+# 独立使用 npx skills 全局安装 / 更新 / 卸载（无需先安装 liandi CLI）
+npx skills add wmy2981/liandi-cli --skill liandi -g
+npx skills add wmy2981/liandi-cli --skill liandi -g -y
+npx skills update liandi -g
+npx skills remove liandi -g
+npx skills list -g
+```
+
+如果已安装 `liandi` CLI，对应的 `liandi skill` 子命令也会直接委托给 `npx skills` 执行全局管理：
+
 ```sh
 liandi skill install --dry-run
 liandi skill install --yes
+liandi skill install --agent claude-code cursor --copy -y
+liandi skill update --yes
+liandi skill uninstall --yes
+liandi skill list
+liandi skill find liandi
 ```
 
-安装或覆盖更新 `~/.agents/skills/liandi`，不修改其他技能目录。技能包含安全操作规则与命令参考（评测用例放在仓库的 `evals/` 目录，不会随包安装）。
+技能包含安全操作规则与命令参考（评测用例放在仓库的 `evals/` 目录，不会随技能安装）。
+
+## 环境配置（`liandi config`）
+
+`liandi config` 用于读写全局 `.env` 文件（Windows 为 `%APPDATA%\liandi\.env`，Linux/macOS 为 `$XDG_CONFIG_HOME/liandi/.env` 或 `~/.config/liandi/.env`）：
+
+```sh
+# 新增环境变量（新键直接写入）
+liandi config LIANDI_TOKEN=你的API_Token LIANDI_LANG=zh-CN
+
+# 变量已存在时，交互模式询问是否覆盖；非交互模式需先 --dry-run 再加 -y
+liandi config LIANDI_TOKEN=新Token --dry-run
+liandi config LIANDI_TOKEN=新Token -y
+
+# 查看、读取与移除配置（敏感字段默认脱敏为 [REDACTED]）
+liandi config
+liandi config list
+liandi config get LIANDI_TOKEN
+liandi config get LIANDI_TOKEN --reveal
+liandi config unset LIANDI_LANG -y
+liandi config path
+```
 
 ## 开发
 
