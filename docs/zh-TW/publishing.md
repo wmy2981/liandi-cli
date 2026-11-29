@@ -37,10 +37,10 @@ git push --follow-tags
 工作流程執行步驟：
 
 1. 檢查 tag 指向的提交是否為 `origin/main` 祖先（會短暫重試，以因應 GitHub 先送達 tag 事件、後完成分支更新的時序）。
-2. 以 tag 名稱呼叫 `scripts/check-version.mjs`，版本不符會在建置前直接失敗。
+2. 以 tag 名稱呼叫 `scripts/check-version.mjs` 並執行 `scripts/extract-changelog.mjs --check`，版本不符或缺少對應 `CHANGELOG.md` 章節會在建置前直接失敗。
 3. 執行型別檢查（原始碼與測試）、測試套件、`scripts/verify.mjs` 與 `scripts/pack-check.mjs`。
 4. 若 registry 已存在該版本，拒絕繼續發布。
-5. 使用 `--provenance` 發布至 npm，隨後自動產生 Release Notes 並建立 GitHub Release。
+5. 使用 `--provenance` 發布至 npm，隨後透過 `scripts/extract-changelog.mjs` 提取 `CHANGELOG.md` 對應章節作為 Release Notes 建立 GitHub Release（勾選 `dry_run` 時會預覽提取出的 Release Notes）。
 
 ## 一次性前置設定
 

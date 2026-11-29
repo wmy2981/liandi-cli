@@ -37,10 +37,10 @@ git push --follow-tags
 The workflow then:
 
 1. Refuses to continue unless the tag commit is an ancestor of `origin/main` (it retries briefly, because GitHub can deliver the tag event before the branch update).
-2. Runs `scripts/check-version.mjs` with the tag name, so a mismatched version fails before anything is built.
+2. Runs `scripts/check-version.mjs` with the tag name and `scripts/extract-changelog.mjs --check`, so a mismatched version or missing `CHANGELOG.md` section fails before anything is built.
 3. Runs typecheck (sources and tests), the test suite, `scripts/verify.mjs` and `scripts/pack-check.mjs`.
 4. Refuses to publish a version that already exists on the registry.
-5. Publishes with `--provenance`, then creates a GitHub release with generated notes.
+5. Publishes with `--provenance`, then extracts the matching section from `CHANGELOG.md` via `scripts/extract-changelog.mjs` to create the GitHub release (in `dry_run` mode, previews those extracted notes instead).
 
 ## Required setup (once)
 
