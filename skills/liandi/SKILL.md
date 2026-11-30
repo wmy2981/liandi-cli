@@ -18,7 +18,7 @@ Use `liandi` for documented ld246.com API operations. If the command is not inst
 ## Authentication
 
 - `LIANDI_TOKEN` is the API Token from https://ld246.com/settings/account. It is the only credential the CLI uses.
-- Resolution: `--token` > process `LIANDI_TOKEN` > `./.env` > `$XDG_CONFIG_HOME/liandi/.env` (normally `~/.config/liandi/.env`, `%APPDATA%\liandi\.env` on Windows).
+- Resolution: `--token` > process `LIANDI_TOKEN` > `./.env` > `$XDG_CONFIG_HOME/liandi/.env` (normally `~/.config/liandi/.env`, `%APPDATA%\liandi\.env` on Windows). You can persist variables to the global `.env` file using `liandi config KEY=VALUE` (which prompts before overwriting an existing variable).
 - When a token is configured it is sent on every v2 request. Without one, ld246.com usually answers `/api/v2/*` with 401 even for nominally public endpoints, so configure a token before expecting reads to work.
 - Prefer a protected environment or `.env` file over `--token`, which may appear in shell history/process listings.
 - Never display, save, or quote the API token in the conversation.
@@ -56,7 +56,7 @@ Only the documented v2 endpoints exist. These requests cannot be fulfilled, so s
 - Custom page size (fixed at 20).
 - Signing in: there is no `auth` command, and a login session cannot replace the API Token.
 
-Writable operations are exactly: `article post`, `article edit` (own), `comment post`, `comment edit` (own), `notice read`, and the local `skill install`.
+Writable operations are exactly: `article post`, `article edit` (own), `comment post`, `comment edit` (own), `notice read`, `skill install|uninstall|update` (via `npx skills`), and `config` writes (`KEY=VALUE` / `unset`).
 
 ## Missing or ambiguous input
 

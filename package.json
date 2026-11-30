@@ -1,6 +1,6 @@
 {
   "name": "liandi",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Human and agent friendly CLI for the ld246.com community API",
   "license": "MIT",
   "type": "module",
@@ -27,7 +27,7 @@
     "THIRD_PARTY_NOTICES.md"
   ],
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.12.0"
   },
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json && node scripts/copy-skill.mjs",
@@ -39,6 +39,7 @@
     "pack:check": "node scripts/pack-check.mjs",
     "prepublishOnly": "npm run typecheck && npm test && node scripts/pack-check.mjs",
     "check:version": "node scripts/check-version.mjs",
+    "check:changelog": "node scripts/extract-changelog.mjs --check",
     "release:patch": "npm version patch -m \"chore: release v%s\"",
     "release:minor": "npm version minor -m \"chore: release v%s\"",
     "release:major": "npm version major -m \"chore: release v%s\""
@@ -60,13 +61,13 @@
   },
   "homepage": "https://github.com/wmy2981/liandi-cli#readme",
   "dependencies": {
-    "commander": "^14.0.3"
+    "commander": "^15.1.0"
   },
   "devDependencies": {
-    "@types/node": "^24.10.1",
-    "@vitest/coverage-v8": "^4.0.18",
-    "typescript": "^5.9.3",
-    "vitest": "^4.0.18"
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

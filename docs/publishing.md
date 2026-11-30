@@ -37,10 +37,10 @@ git push --follow-tags
 The workflow then:
 
 1. Refuses to continue unless the tag commit is an ancestor of `origin/main` (it retries briefly, because GitHub can deliver the tag event before the branch update).
-2. Runs `scripts/check-version.mjs` with the tag name, so a mismatched version fails before anything is built.
+2. Runs `scripts/check-version.mjs` with the tag name and `scripts/extract-changelog.mjs --check`, so a mismatched version or missing `CHANGELOG.md` section fails before anything is built.
 3. Runs typecheck (sources and tests), the test suite, `scripts/verify.mjs` and `scripts/pack-check.mjs`.
 4. Refuses to publish a version that already exists on the registry.
-5. Publishes with `--provenance`, then creates a GitHub release with generated notes.
+5. Publishes with `--provenance`, then extracts the matching section from `CHANGELOG.md` via `scripts/extract-changelog.mjs` to create the GitHub release (in `dry_run` mode, previews those extracted notes instead).
 
 ## Required setup (once)
 
@@ -76,7 +76,7 @@ npm view liandi version dist.tarball
 ## Cross-platform notes
 
 - `bin` points at `dist/cli.js`, which starts with `#!/usr/bin/env node`; npm generates the `liandi.cmd` and `liandi.ps1` shims on Windows automatically.
-- CI runs the test suite on ubuntu-latest, macos-latest and windows-latest for Node 20, 22 and 24, so platform regressions surface before a tag is cut.
+- CI runs the test suite on ubuntu-latest, macos-latest and windows-latest for Node 22, 24 and 26, so platform regressions surface before a tag is cut.
 - The published package ships only `dist/`, `skills/`, `docs/`, `CHANGELOG.md`, `README.md`, `README.zh-TW.md`, `README.en.md`, `LICENSE` and `THIRD_PARTY_NOTICES.md`. `scripts/pack-check.mjs` fails if sources or `node_modules` sneak in.
 - Global config uses `%APPDATA%` on Windows and `$XDG_CONFIG_HOME` (or `~/.config`) elsewhere.
 

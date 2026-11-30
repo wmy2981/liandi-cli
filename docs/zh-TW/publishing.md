@@ -37,10 +37,10 @@ git push --follow-tags
 工作流程執行步驟：
 
 1. 檢查 tag 指向的提交是否為 `origin/main` 祖先（會短暫重試，以因應 GitHub 先送達 tag 事件、後完成分支更新的時序）。
-2. 以 tag 名稱呼叫 `scripts/check-version.mjs`，版本不符會在建置前直接失敗。
+2. 以 tag 名稱呼叫 `scripts/check-version.mjs` 並執行 `scripts/extract-changelog.mjs --check`，版本不符或缺少對應 `CHANGELOG.md` 章節會在建置前直接失敗。
 3. 執行型別檢查（原始碼與測試）、測試套件、`scripts/verify.mjs` 與 `scripts/pack-check.mjs`。
 4. 若 registry 已存在該版本，拒絕繼續發布。
-5. 使用 `--provenance` 發布至 npm，隨後自動產生 Release Notes 並建立 GitHub Release。
+5. 使用 `--provenance` 發布至 npm，隨後透過 `scripts/extract-changelog.mjs` 提取 `CHANGELOG.md` 對應章節作為 Release Notes 建立 GitHub Release（勾選 `dry_run` 時會預覽提取出的 Release Notes）。
 
 ## 一次性前置設定
 
@@ -76,6 +76,6 @@ npm view liandi version dist.tarball
 ## 跨平台說明
 
 - `bin` 指向含 `#!/usr/bin/env node` 的 `dist/cli.js`，npm 會於 Windows 自動產生 `liandi.cmd` 與 `liandi.ps1`。
-- CI 在 `ubuntu-latest`、`macos-latest` 與 `windows-latest` 上執行 Node 20 / 22 / 24 矩陣測試。
+- CI 在 `ubuntu-latest`、`macos-latest` 與 `windows-latest` 上執行 Node 22 / 24 / 26 矩陣測試。
 - 發布套件僅包含 `dist/`、`skills/`、`docs/`、`CHANGELOG.md`、`README.md`、`README.zh-TW.md`、`README.en.md`、`LICENSE` 與 `THIRD_PARTY_NOTICES.md`；`scripts/pack-check.mjs` 會阻止原始碼或 `node_modules` 混入。
 - 全域設定在 Windows 使用 `%APPDATA%`，其他系統使用 `$XDG_CONFIG_HOME`（預設 `~/.config`）。

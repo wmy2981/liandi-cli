@@ -2,6 +2,18 @@
 
 Notable, user-visible changes. The CLI surface (commands, flags, exit codes) and the JSON output envelope are the versioned contract; see [docs/publishing.md](docs/publishing.md) for the bump rules.
 
+## v0.4.0 — 2026-11-29
+
+Delegate global skill management to `npx skills` and add `liandi config` for managing the global `.env` file.
+
+- Replaced the custom `~/.agents/skills/liandi` file-copy installer with `npx skills` global delegation (`--global`), supporting `liandi skill install` (`add`), `liandi skill uninstall` (`remove`/`rm`), `liandi skill update` (`upgrade`), `liandi skill list` (`ls`), and `liandi skill find`, with `--source`, `-a/--agent`, `--copy`, `--owner`, `--dry-run`, `--yes`, and `--json`.
+- Documented standalone `npx skills` commands in READMEs and skill references so users can install, update, or remove the `liandi` skill without installing the `liandi` CLI first.
+- Added `liandi config` (`KEY=VALUE...`, `list`/`ls`, `get [--reveal]`, `unset`/`delete`/`rm`, `path`) to manage the global `.env` file (`%APPDATA%\liandi\.env` on Windows, `$XDG_CONFIG_HOME/liandi/.env` or `~/.config/liandi/.env` elsewhere). New variables are written directly; existing variables prompt for overwrite confirmation (or require `--dry-run` + `--yes` in non-interactive mode), and sensitive values are redacted by default.
+- Loaded global and local `.env` values into CLI config resolution so `LIANDI_LANG` and `LIANDI_BASE_URL` saved via `liandi config` take effect automatically.
+- Localized all new `skill` and `config` help text, prompts, renderers, and error messages across `en`, `zh-CN`, and `zh-TW`.
+- Upgraded dependencies to latest (`commander` 15, `typescript` 7, `vitest` & `@vitest/coverage-v8` 5, `@types/node` 26), updated `engines.node` to `>=22.12.0`, and expanded CI matrix coverage to Node 22, 24, and 26.
+- Updated the Release and CI workflows (`scripts/extract-changelog.mjs` / `npm run check:changelog`) to validate that `CHANGELOG.md` contains the target version section and use it as the GitHub Release notes.
+
 ## v0.3.0 — 2026-11-22
 
 Internationalization (i18n) for terminal output and documentation in English (`en`), Simplified Chinese (`zh-CN`), and Traditional Chinese (`zh-TW`), while keeping JSON output strictly locale-independent.

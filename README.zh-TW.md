@@ -14,12 +14,12 @@
 - `--content` 內嵌內容或 `--content-file` 讀取 UTF-8 Markdown/HTML 檔案。
 - 多層設定獨立管理 API Token，日誌與預覽不輸出憑證。
 - 內建 `liandi/<version>` User-Agent，可安裝 Agent 技能。
-- Node.js 20+，跨平台支援 Windows / macOS / Linux，執行時期僅相依 Commander。
-- 遵循語意化版本，推送 tag 觸發發布；CI 涵蓋三平台 × Node 20/22/24 與封裝安裝驗證。
+- Node.js 22.12+，跨平台支援 Windows / macOS / Linux，執行時期僅相依 Commander。
+- 遵循語意化版本，推送 tag 觸發發布；CI 涵蓋三平台 × Node 22/24/26 與封裝安裝驗證。
 
 ## 安裝與執行
 
-需要 Node.js 20 或以上版本，支援 Windows、macOS 與 Linux。
+需要 Node.js 22.12 或以上版本，支援 Windows、macOS 與 Linux。
 
 ```sh
 # 免安裝直接執行（npx 會拉取最新版）
@@ -80,12 +80,12 @@ Token 來源優先順序由高至低：
 建議使用受保護的 `.env` 檔案，而非可能留在 shell 歷史或處理程序列表中的 `--token`：
 
 ```sh
-cp .env.example .env
-chmod 600 .env
-# 編輯 .env，填入 LIANDI_TOKEN
+# 寫入全域設定（Windows 寫入 %APPDATA%\liandi\.env，Linux/macOS 寫入 ~/.config/liandi/.env）
+liandi config LIANDI_TOKEN=你的API_Token
+liandi config list
 ```
 
-`.env` 已加入 `.gitignore`。支援 `KEY=value`、單/雙引號、`export KEY=value` 與註解，不執行 shell 運算式。`LIANDI_BASE_URL` 或 `-b, --base-url` 可指定私有/測試伺服器，預設 `https://ld246.com`。
+若同名環境變數已存在，`liandi config` 會先詢問是否覆寫（`-y` 跳過確認，`-d` 僅預覽）。`.env` 已加入 `.gitignore`。支援 `KEY=value`、單/雙引號、`export KEY=value` 與註解，不執行 shell 運算式。`LIANDI_BASE_URL` 或 `-b, --base-url` 可指定私有/測試伺服器，預設 `https://ld246.com`。
 
 ## 輸出約定
 
@@ -258,7 +258,7 @@ liandi top followers
 liandi time
 ```
 
-命令刻意保持簡短：`article list|get|post|edit|source`、`comment post|edit`、`user me|get|articles|comments|events|watches|follows|tags|stars|followers`、`notice unread|<type>|read`、`domain|tag list|get`、`top newbies|followers`、`time`。也支援別名 `a`/`c`/`u`/`n`/`dom`/`tags`/`tops`。完整參數見 `liandi <group> --help` 或 [技能命令參考](skills/liandi/references/commands.md)。
+命令刻意保持簡短：`article list|get|post|edit|source`、`comment post|edit`、`user me|get|articles|comments|events|watches|follows|tags|stars|followers`、`notice unread|<type>|read`、`domain|tag list|get`、`top newbies|followers`、`time`、`skill install|uninstall|update|list|find`、`config [KEY=VALUE]|list|get|unset|path`。也支援別名 `a`/`c`/`u`/`n`/`dom`/`tags`/`tops`。完整參數見 `liandi <group> --help` 或 [技能命令參考](skills/liandi/references/commands.md)。
 
 ### 內文檔案
 
@@ -266,12 +266,51 @@ liandi time
 
 ## Agent 技能
 
+無需安裝 `liandi` CLI，也可直接透過 `npx skills` 全域安裝與管理 `liandi` 技能：
+
+```sh
+# 獨立使用 npx skills 全域安裝 / 更新 / 解除安裝（無需先安裝 liandi CLI）
+npx skills add wmy2981/liandi-cli --skill liandi -g
+npx skills add wmy2981/liandi-cli --skill liandi -g -y
+npx skills update liandi -g
+npx skills remove liandi -g
+npx skills list -g
+```
+
+若已安裝 `liandi` CLI，對應的 `liandi skill` 子命令亦會直接委派給 `npx skills` 執行全域管理：
+
 ```sh
 liandi skill install --dry-run
 liandi skill install --yes
+liandi skill install --agent claude-code cursor --copy -y
+liandi skill update --yes
+liandi skill uninstall --yes
+liandi skill list
+liandi skill find liandi
 ```
 
-安裝或覆蓋更新 `~/.agents/skills/liandi`，不修改其他技能目錄。技能包含安全操作規則與命令參考（評測用例放在儲存庫的 `evals/` 目錄，不會隨套件安裝）。
+技能包含安全操作規則與命令參考（評測用例放在儲存庫的 `evals/` 目錄，不會隨技能安裝）。
+
+## 環境設定（`liandi config`）
+
+`liandi config` 用於讀寫全域 `.env` 檔案（Windows 為 `%APPDATA%\liandi\.env`，Linux/macOS 為 `$XDG_CONFIG_HOME/liandi/.env` 或 `~/.config/liandi/.env`）：
+
+```sh
+# 新增環境變數（新鍵直接寫入）
+liandi config LIANDI_TOKEN=你的API_Token LIANDI_LANG=zh-TW
+
+# 變數已存在時，互動模式詢問是否覆寫；非互動模式需先 --dry-run 再加 -y
+liandi config LIANDI_TOKEN=新Token --dry-run
+liandi config LIANDI_TOKEN=新Token -y
+
+# 檢視、讀取與移除設定（敏感欄位預設遮罩為 [REDACTED]）
+liandi config
+liandi config list
+liandi config get LIANDI_TOKEN
+liandi config get LIANDI_TOKEN --reveal
+liandi config unset LIANDI_LANG -y
+liandi config path
+```
 
 ## 開發
 

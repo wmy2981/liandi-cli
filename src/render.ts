@@ -470,17 +470,85 @@ function serverTime(value: unknown, context: RenderContext): string | undefined 
   return summary([[t.fields.serverTime, t.serverTimeLocal(stamp(ms))], [t.fields.timestamp, `${ms} ms`]]);
 }
 
+function skillResult(command: string, value: unknown, context: RenderContext): string | undefined {
+  const t = messages(context.locale).render;
+  const body = record(value) ?? {};
+  if (command === 'skill.list' || command === 'skill.find') {
+    if (typeof body.output === 'string' && body.output.trim()) return body.output.trim();
+    if (body.output !== undefined) return JSON.stringify(body.output, null, 2);
+    const title = command === 'skill.list' ? t.skillListed : t.skillFound;
+    const details = summary([[t.fields.command, text(body.display)]]);
+    return details ? `${title}\n${details}` : title;
+  }
+  const titles: Record<string, string> = {
+    'skill.install': t.skillInstalled,
+    'skill.uninstall': t.skillUninstalled,
+    'skill.update': t.skillUpdated,
+  };
+  const title = titles[command];
+  if (!title) return undefined;
+  const details = summary([
+    [t.fields.command, text(body.display)],
+    [t.fields.scope, t.skillGlobalScope],
+    [t.fields.source, text(body.source)],
+  ]);
+  const output = typeof body.output === 'string'
+    ? body.output.trim()
+    : body.output !== undefined
+      ? JSON.stringify(body.output, null, 2)
+      : '';
+  return [title, details, output].filter(Boolean).join('\n');
+}
+
+function configSetResult(value: unknown, context: RenderContext): string {
+  const t = messages(context.locale).render;
+  const body = record(value) ?? {};
+  const details = summary([[t.fields.path, text(body.path)]]);
+  const lines = (records(body.entries) ?? []).map(entry => {
+    const action = entry.action === 'overwrite' ? t.configActionOverwrite : t.configActionAdd;
+    return `${text(entry.key)}=${text(entry.value)} (${action})`;
+  });
+  return [t.configSaved, details, ...lines].filter(Boolean).join('\n');
+}
+
+function configListResult(value: unknown, context: RenderContext): string {
+  const t = messages(context.locale).render;
+  const body = record(value) ?? {};
+  const pathLine = summary([[t.fields.path, text(body.path)]]);
+  const entries = records(body.entries) ?? [];
+  if (entries.length === 0) {
+    return pathLine ? `${t.emptyConfig}\n${pathLine}` : t.emptyConfig;
+  }
+  const lines = entries.map(entry => `${text(entry.key)}=${text(entry.value)}`);
+  return [pathLine, '', ...lines].join('\n');
+}
+
+function configGetResult(value: unknown, context: RenderContext): string {
+  const t = messages(context.locale).render;
+  const body = record(value) ?? {};
+  return summary([
+    [t.fields.key, text(body.key)],
+    [t.fields.value, body.found ? text(body.value) : t.configNotSet],
+    [t.fields.path, text(body.path)],
+  ]);
+}
+
+function configUnsetResult(value: unknown, context: RenderContext): string {
+  const t = messages(context.locale).render;
+  const body = record(value) ?? {};
+  const title = body.removed ? t.configUnset : t.configNotFound;
+  const details = summary([
+    [t.fields.key, text(body.key)],
+    [t.fields.path, text(body.path)],
+  ]);
+  return details ? `${title}\n${details}` : title;
+}
+
 function writeResult(command: string, value: unknown, context: RenderContext): string | undefined {
   const t = messages(context.locale).render;
-  if (command === 'skill.install') {
-    const body = record(value) ?? {};
-    const files = Array.isArray(body.files) ? body.files.map(item => text(item)).filter(Boolean).join(t.listSeparator) : '';
-    const details = summary([
-      [t.fields.location, text(body.destination)],
-      [t.fields.files, files],
-    ]);
-    return details ? `${t.skillInstalled}\n${details}` : t.skillInstalled;
-  }
+  if (command.startsWith('skill.')) return skillResult(command, value, context);
+  if (command === 'config.set') return configSetResult(value, context);
+  if (command === 'config.unset') return configUnsetResult(value, context);
   if (command.startsWith('notices.read.')) {
     const type = command.slice('notices.read.'.length);
     return t.markedRead(t.noticeNames[type] ?? type);
@@ -515,6 +583,11 @@ const RENDERERS: Record<string, (value: unknown, context: RenderContext, width: 
   'tops.newbies': (value, context, width) => usersList(value, context, width),
   'tops.followers': (value, context, width) => usersList(value, context, width),
   'system.time': (value, context) => serverTime(value, context),
+  'skill.list': (value, context) => skillResult('skill.list', value, context),
+  'skill.find': (value, context) => skillResult('skill.find', value, context),
+  'config.list': (value, context) => configListResult(value, context),
+  'config.get': (value, context) => configGetResult(value, context),
+  'config.path': value => text(record(value)?.path),
 };
 
 /** Every `notices.<type>` list shares one shape, so it does not need an entry each. */

@@ -64,20 +64,45 @@ export function formatOutput(envelope: OutputEnvelope, options: FormatOptions = 
     return paint(ANSI.red)(t.error(envelope.error?.code ?? 'INTERNAL_ERROR', detail));
   }
   if (envelope.status === 'dry-run') {
-    return `${paint(ANSI.yellow)(t.dryRun)}\n${formatDryRun(envelope.data)}`;
+    return `${paint(ANSI.yellow)(t.dryRun)}\n${formatDryRun(envelope.data, locale)}`;
   }
   if (envelope.status === 'cancelled') return paint(ANSI.yellow)(t.cancelled);
   const body = render(envelope.command, envelope.data, { width, baseUrl, locale });
   return envelope.hint ? `${body}\n\n${paint(ANSI.cyan)(envelope.hint)}` : body;
 }
 
-/** A preview is the request that would be sent; show the target first, then the body. */
-function formatDryRun(value: unknown): string {
+/** A preview is the operation that would run; show the target first, then the details. */
+function formatDryRun(value: unknown, locale: Locale): string {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return formatData(value);
-  const preview = value as { method?: unknown; url?: unknown; body?: unknown; action?: unknown; destination?: unknown };
+  const preview = value as {
+    method?: unknown; url?: unknown; body?: unknown;
+    display?: unknown; path?: unknown; entries?: unknown; action?: unknown; key?: unknown;
+  };
   if (typeof preview.method === 'string' && typeof preview.url === 'string') {
     const head = `${preview.method} ${preview.url}`;
     return preview.body === undefined ? head : `${head}\n${formatData(preview.body)}`;
+  }
+  if (typeof preview.display === 'string') {
+    return preview.display;
+  }
+  const renderMessages = messages(locale).render;
+  if (typeof preview.path === 'string' && Array.isArray(preview.entries)) {
+    const lines = [preview.path];
+    for (const item of preview.entries) {
+      if (item && typeof item === 'object' && 'key' in item) {
+        const entry = item as { key?: unknown; value?: unknown; action?: unknown };
+        const label = entry.action === 'overwrite'
+          ? renderMessages.configActionOverwrite
+          : entry.action === 'add'
+            ? renderMessages.configActionAdd
+            : String(entry.action ?? 'set');
+        lines.push(`${label}: ${String(entry.key)}=${String(entry.value ?? '')}`);
+      }
+    }
+    return lines.join('\n');
+  }
+  if (typeof preview.path === 'string' && preview.action === 'unset' && typeof preview.key === 'string') {
+    return `${renderMessages.configActionUnset}: ${preview.key}\n${preview.path}`;
   }
   return formatData(value);
 }

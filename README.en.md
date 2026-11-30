@@ -14,12 +14,12 @@ Human and agent friendly CLI for the [ld246.com (链滴)](https://ld246.com) com
 - Inline body with `--content` or UTF-8 Markdown/HTML files with `--content-file`.
 - Layered API Token configuration with credential redaction in previews and error details.
 - Built-in `liandi/<version>` User-Agent and installable agent skill.
-- Node.js 20+, cross-platform on Windows/macOS/Linux, with only `commander` as a runtime dependency.
-- Semver tag-driven releases; CI tests across all three platforms × Node 20/22/24 plus packaging smoke checks.
+- Node.js 22.12+, cross-platform on Windows/macOS/Linux, with only `commander` as a runtime dependency.
+- Semver tag-driven releases; CI tests across all three platforms × Node 22/24/26 plus packaging smoke checks.
 
 ## Installation & Usage
 
-Requires Node.js 20 or newer on Windows, macOS, or Linux.
+Requires Node.js 22.12 or newer on Windows, macOS, or Linux.
 
 ```sh
 # Run without installing (npx fetches the latest release)
@@ -80,12 +80,12 @@ Token resolution priority (highest to lowest):
 Prefer a protected `.env` file over `--token` (which may appear in shell history or process lists):
 
 ```sh
-cp .env.example .env
-chmod 600 .env
-# Edit .env and set LIANDI_TOKEN
+# Save to the global .env file (%APPDATA%\liandi\.env on Windows, ~/.config/liandi/.env elsewhere)
+liandi config LIANDI_TOKEN=your_api_token
+liandi config list
 ```
 
-`.env` is gitignored. Supported syntax includes `KEY=value`, single/double quotes, `export KEY=value`, and `#` comments without shell evaluation. Use `LIANDI_BASE_URL` or `-b, --base-url` to point at a private/test server (default: `https://ld246.com`).
+If a variable already exists, `liandi config` asks before overwriting (`-y` skips confirmation, `-d` previews). `.env` is gitignored. Supported syntax includes `KEY=value`, single/double quotes, `export KEY=value`, and `#` comments without shell evaluation. Use `LIANDI_BASE_URL` or `-b, --base-url` to point at a private/test server (default: `https://ld246.com`).
 
 ## Output Conventions
 
@@ -258,7 +258,7 @@ liandi top followers
 liandi time
 ```
 
-Commands stay concise: `article list|get|post|edit|source`, `comment post|edit`, `user me|get|articles|comments|events|watches|follows|tags|stars|followers`, `notice unread|<type>|read`, `domain|tag list|get`, `top newbies|followers`, `time`. Aliases `a`/`c`/`u`/`n`/`dom`/`tags`/`tops` are also supported. See `liandi <group> --help` or the [skill command reference](skills/liandi/references/commands.md).
+Commands stay concise: `article list|get|post|edit|source`, `comment post|edit`, `user me|get|articles|comments|events|watches|follows|tags|stars|followers`, `notice unread|<type>|read`, `domain|tag list|get`, `top newbies|followers`, `time`, `skill install|uninstall|update|list|find`, `config [KEY=VALUE]|list|get|unset|path`. Aliases `a`/`c`/`u`/`n`/`dom`/`tags`/`tops` are also supported. See `liandi <group> --help` or the [skill command reference](skills/liandi/references/commands.md).
 
 ### Body content files
 
@@ -266,12 +266,51 @@ Provide either `-c, --content <text>` or `-f, --content-file <path>` (not both).
 
 ## Agent Skill
 
+You can install and manage the `liandi` skill globally using `npx skills` directly, even without installing the `liandi` CLI:
+
+```sh
+# Standalone npx skills usage (no prior liandi CLI install required)
+npx skills add wmy2981/liandi-cli --skill liandi -g
+npx skills add wmy2981/liandi-cli --skill liandi -g -y
+npx skills update liandi -g
+npx skills remove liandi -g
+npx skills list -g
+```
+
+When `liandi` CLI is installed, `liandi skill` delegates directly to `npx skills` in global scope:
+
 ```sh
 liandi skill install --dry-run
 liandi skill install --yes
+liandi skill install --agent claude-code cursor --copy -y
+liandi skill update --yes
+liandi skill uninstall --yes
+liandi skill list
+liandi skill find liandi
 ```
 
-Installs or updates `~/.agents/skills/liandi` without touching other skill directories. The skill includes safety rules and a command reference (evaluation fixtures live in `evals/` in the repository and are not installed).
+The skill includes safety rules and a command reference (evaluation fixtures live in `evals/` in the repository and are not installed).
+
+## Environment Configuration (`liandi config`)
+
+`liandi config` reads and writes the global `.env` file (`%APPDATA%\liandi\.env` on Windows, `$XDG_CONFIG_HOME/liandi/.env` or `~/.config/liandi/.env` elsewhere):
+
+```sh
+# Add new variables (written directly)
+liandi config LIANDI_TOKEN=your_api_token LIANDI_LANG=en
+
+# Existing variables prompt before overwriting (use --dry-run first, then -y)
+liandi config LIANDI_TOKEN=new_token --dry-run
+liandi config LIANDI_TOKEN=new_token -y
+
+# Inspect, read, and remove entries (sensitive values are masked as [REDACTED])
+liandi config
+liandi config list
+liandi config get LIANDI_TOKEN
+liandi config get LIANDI_TOKEN --reveal
+liandi config unset LIANDI_LANG -y
+liandi config path
+```
 
 ## Development
 
@@ -311,7 +350,7 @@ Only endpoints documented in the official v2 API are implemented. The following 
 | `auth login` / `2fa` / `logout` | Removed | Login endpoints only return one-time web sessions, not reusable API tokens |
 | Custom page size | Unsupported | Fixed at 20 items per page server-side |
 
-Supported writes are strictly: `article post`, `article edit` (own), `comment post`, `comment edit` (own), `notice read`, and local `skill install`.
+Supported writes are strictly: `article post`, `article edit` (own), `comment post`, `comment edit` (own), `notice read`, `skill install|uninstall|update`, and `config` writes (`KEY=VALUE` / `unset`).
 
 ## Scope & Limits
 

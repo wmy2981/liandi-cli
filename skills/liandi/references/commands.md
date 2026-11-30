@@ -60,17 +60,31 @@ liandi notice read <commented|comment2ed|reply|at|following>
 
 `notice read` uses GET upstream but changes state, so the CLI treats it as a write. Broadcast, wallet and system-announcement lists may be marked read by the server when fetched.
 
-## Rankings, time and skill installation
+## Rankings, time, skill management and configuration
 
 ```sh
 liandi top newbies
 liandi top followers
 liandi time
-liandi skill install --dry-run
-liandi skill install --yes
+liandi skill install [--source <pkg>] [-a <agents...>] [--copy] [--dry-run | --yes]
+liandi skill uninstall [-a <agents...>] [--dry-run | --yes]
+liandi skill update [--dry-run | --yes]
+liandi skill list [-a <agents...>]
+liandi skill find [query] [--owner <owner>]
+liandi config [KEY=VALUE...] [--dry-run | --yes]
+liandi config list
+liandi config get <key> [--reveal]
+liandi config unset <key> [--dry-run | --yes]
+liandi config path
 ```
 
-`skill install` installs or replaces only `~/.agents/skills/liandi` from the installed package.
+`liandi skill` delegates global skill operations to `npx skills` (`add`, `remove`, `update`, `list`, `find` with `--global`). Standalone skill installation without installing `liandi` CLI:
+
+```sh
+npx skills add wmy2981/liandi-cli --skill liandi -g
+```
+
+`liandi config KEY=VALUE` writes to the global `.env` file (`%APPDATA%\liandi\.env` on Windows, `$XDG_CONFIG_HOME/liandi/.env` or `~/.config/liandi/.env` elsewhere) and asks before overwriting existing keys. Sensitive keys (such as `LIANDI_TOKEN`) are masked as `[REDACTED]` unless `--reveal` is passed to `config get`.
 
 There is no login command: account/password endpoints return a session credential that cannot replace the API Token. Normal commands use `Authorization: token <API Token>` from https://ld246.com/settings/account.
 

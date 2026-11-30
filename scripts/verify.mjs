@@ -462,7 +462,7 @@ await check('meta: --version prints semver', async () => {
 await check('meta: --help lists every group and global flags', async () => {
   const result = await start(['--help']);
   assert(result.code === 0, 'nonzero exit');
-  for (const group of ['article', 'comment', 'domain', 'tag', 'user', 'notice', 'top', 'time', 'skill']) {
+  for (const group of ['article', 'comment', 'domain', 'tag', 'user', 'notice', 'top', 'time', 'skill', 'config']) {
     assert(result.stdout.includes(group), `missing group ${group}`);
   }
   assert(!result.stdout.includes('auth'), 'the auth group should be gone');
@@ -472,33 +472,71 @@ await check('meta: --help lists every group and global flags', async () => {
 });
 
 await check('meta: every group help renders', async () => {
-  for (const group of ['article', 'comment', 'domain', 'tag', 'user', 'notice', 'top', 'skill']) {
+  for (const group of ['article', 'comment', 'domain', 'tag', 'user', 'notice', 'top', 'skill', 'config']) {
     const result = await start([group, '--help']);
     assert(result.code === 0, `${group} help exit ${result.code}`);
     assert(result.stdout.startsWith('Usage:'), `${group} help missing usage`);
   }
 });
 
-await check('meta: skill install dry-run and real install into a temp HOME', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'liandi-verify-home-'));
-  const dry = await start(['skill', 'install', '-d', '-j'], { env: { HOME: home } });
-  assert(dry.code === 0 && json(dry.stdout).status === 'dry-run', 'dry run failed');
-  assert(!json(dry.stdout).data.destination.includes(home) === false, 'destination mismatch');
-  const real = await start(['skill', 'install', '-y', '-j'], { env: { HOME: home } });
-  assert(real.code === 0, real.stderr.slice(0, 160));
-  const payload = json(real.stdout);
-  assert(payload.status === 'success', 'install did not succeed');
-  const { readFileSync, existsSync } = await import('node:fs');
-  assert(existsSync(join(home, '.agents', 'skills', 'liandi', 'SKILL.md')), 'SKILL.md missing');
-  assert(readFileSync(join(home, '.agents', 'skills', 'liandi', 'SKILL.md'), 'utf8').includes('name: liandi'), 'bad skill');
+await check('meta: skill install/uninstall/update dry-run delegates to npx skills globally', async () => {
+  for (const [args, sub] of [
+    [['skill', 'install', '-d', '-j'], 'add'],
+    [['skill', 'uninstall', '-d', '-j'], 'remove'],
+    [['skill', 'update', '-d', '-j'], 'update'],
+  ]) {
+    const dry = await start(args);
+    assert(dry.code === 0, `${args.join(' ')} failed: ${dry.stderr}`);
+    const payload = json(dry.stdout);
+    assert(payload.status === 'dry-run', 'dry run failed');
+    assert(payload.data.command === 'npx', 'expected npx');
+    assert(payload.data.args.includes('skills') && payload.data.args.includes(sub) && payload.data.args.includes('--global'), 'unexpected args');
+  }
 });
 
-await check('meta: skill install refuses without -y in non-interactive mode', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'liandi-verify-home2-'));
-  const result = await start(['skill', 'install', '-j'], { env: { HOME: home } });
-  assert(result.code === 2, `exit ${result.code}`);
-  assert(json(result.stderr).error.code === 'CONFIRMATION_REQUIRED', 'wrong code');
-  assert(result.stdout === '', 'stdout should stay empty');
+await check('meta: skill writes refuse without -y and skill reads reject -d/-y', async () => {
+  for (const sub of ['install', 'uninstall', 'update']) {
+    const result = await start(['skill', sub, '-j']);
+    assert(result.code === 2, `exit ${result.code}`);
+    assert(json(result.stderr, 'stderr').error.code === 'CONFIRMATION_REQUIRED', 'wrong code');
+    assert(result.stdout === '', 'stdout should stay empty');
+  }
+  for (const args of [['skill', 'list', '-d', '-j'], ['skill', 'find', 'liandi', '-y', '-j']]) {
+    const result = await start(args);
+    assert(result.code === 2, `exit ${result.code}`);
+    assert(json(result.stderr, 'stderr').error.code === 'INVALID_INPUT', 'wrong code');
+  }
+});
+
+await check('meta: config writes global .env, prompts on overwrite and masks secrets', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'liandi-verify-cfg-'));
+  const cfgEnv = { APPDATA: home, XDG_CONFIG_HOME: home, HOME: home, LIANDI_TOKEN: undefined, LIANDI_BASE_URL: undefined };
+
+  const setNew = await start(['config', 'LIANDI_TOKEN=cfg-secret', `LIANDI_BASE_URL=${base}`, '-j'], { env: cfgEnv });
+  assert(setNew.code === 0, setNew.stderr);
+  assert(!setNew.stdout.includes('cfg-secret'), 'token leaked in config set output');
+  assert(json(setNew.stdout).data.added.includes('LIANDI_TOKEN'), 'missing added key');
+
+  const overwriteNoYes = await start(['config', 'LIANDI_TOKEN=cfg-secret-2', '-j'], { env: cfgEnv });
+  assert(overwriteNoYes.code === 2, `expected exit 2, got ${overwriteNoYes.code}`);
+  assert(json(overwriteNoYes.stderr, 'stderr').error.code === 'CONFIRMATION_REQUIRED', 'expected CONFIRMATION_REQUIRED');
+
+  const overwriteYes = await start(['config', 'LIANDI_TOKEN=cfg-secret-2', '-y', '-j'], { env: cfgEnv });
+  assert(overwriteYes.code === 0, overwriteYes.stderr);
+  assert(json(overwriteYes.stdout).data.updated.includes('LIANDI_TOKEN'), 'missing updated key');
+
+  const listRes = await start(['config', 'list', '-j'], { env: cfgEnv });
+  assert(listRes.code === 0 && !listRes.stdout.includes('cfg-secret-2'), 'config list leaked token');
+
+  const revealRes = await start(['config', 'get', 'LIANDI_TOKEN', '--reveal', '-j'], { env: cfgEnv });
+  assert(revealRes.code === 0 && json(revealRes.stdout).data.value === 'cfg-secret-2', 'reveal mismatch');
+
+  const meRes = await start(['user', 'me', '-j'], { env: cfgEnv });
+  assert(meRes.code === 0, meRes.stderr);
+  assert(json(meRes.stdout).data.data.authorization === 'token cfg-secret-2', 'saved config token not used');
+
+  const unsetRes = await start(['config', 'unset', 'LIANDI_TOKEN', '-y', '-j'], { env: cfgEnv });
+  assert(unsetRes.code === 0 && json(unsetRes.stdout).data.removed === true, 'unset failed');
 });
 
 // ---------------------------------------------------------------- report
