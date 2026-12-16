@@ -1,5 +1,7 @@
 # liandi
 
+> **本项目已停止维护，仓库已归档。** 链滴官方已推出命令行工具 [ld246-cli](https://github.com/88250/ld246-cli)（支持楼中楼评论、图片上传、链接输入等），请改用官方 CLI。本仓库仅作历史参考，不再更新。
+
 简体中文 | [繁體中文](README.zh-TW.md) | [English](README.en.md)
 
 面向人类和 Agent 的 [链滴 ld246.com](https://ld246.com) 命令行客户端。TypeScript 实现，覆盖[官方社区客户端 API 文档](https://ld246.com/article/1488603534762)列出的所有操作。

@@ -1,5 +1,7 @@
 # liandi
 
+> **This project is no longer maintained and the repository is archived.** The ld246 developers have released the official CLI [ld246-cli](https://github.com/88250/ld246-cli), which supports nested comments, image uploads, link input, and more. Please use the official CLI instead. This repository is kept for historical reference only.
+
 [简体中文](README.md) | [繁體中文](README.zh-TW.md) | English
 
 Human and agent friendly CLI for the [ld246.com (链滴)](https://ld246.com) community API. Written in TypeScript, covering every endpoint listed in the [official v2 community client API documentation](https://ld246.com/article/1488603534762).

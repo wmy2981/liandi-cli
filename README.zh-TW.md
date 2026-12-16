@@ -1,5 +1,7 @@
 # liandi
 
+> **本專案已停止維護，儲存庫已封存。** 鏈滴官方已推出命令列工具 [ld246-cli](https://github.com/88250/ld246-cli)（支援樓中樓評論、圖片上傳、連結輸入等），請改用官方 CLI。本儲存庫僅作歷史參考，不再更新。
+
 [简体中文](README.md) | 繁體中文 | [English](README.en.md)
 
 面向人類與 Agent 的 [鏈滴 ld246.com](https://ld246.com) 命令列用戶端。以 TypeScript 實作，涵蓋[官方社群用戶端 API 文件](https://ld246.com/article/1488603534762)列出的所有操作。
